@@ -2,9 +2,9 @@ import ast
 import typing
 
 from archdocs import prefilter, syntax_tree
-from archdocs.features.http_clients import bindings
 from archdocs.features.http_clients.const import HTTPClientFeatures
-from archdocs.features.http_clients.targets import read_http_target, read_request_target
+from archdocs.features.http_clients.parser import client_bindings
+from archdocs.features.http_clients.parser.request_targets import read_http_target, read_request_target
 
 
 type _ClientGroups = dict[str, set[str]]
@@ -48,9 +48,9 @@ def _read_call_targets(
     assigned_targets: typing.Mapping[str, str],
     /,
 ) -> typing.Iterator[_ClientCall]:
-    call_origin: typing.Final = bindings.read_client_origin(one_call.func, client_names)
+    call_origin: typing.Final = client_bindings.read_client_origin(one_call.func, client_names)
     client_origin, _, member_name = call_origin.rpartition(".")
-    if member_name in bindings.CLIENT_FACTORIES:
+    if member_name in client_bindings.CLIENT_FACTORIES:
         base_url: typing.Final = next(
             (one_keyword.value for one_keyword in one_call.keywords if one_keyword.arg in _BASE_ARGUMENTS),
             None,
@@ -74,7 +74,7 @@ def _collect_client_calls(
     if isinstance(one_node, ast.Call):
         yield from _read_call_targets(one_node, client_names, assigned_targets)
     else:
-        bindings.collect_bindings(one_node, client_names, assigned_targets)
+        client_bindings.collect_bindings(one_node, client_names, assigned_targets)
     for one_child in ast.iter_child_nodes(one_node):
         yield from _collect_client_calls(one_child, client_names, assigned_targets)
 
@@ -93,7 +93,7 @@ def _collect_clients(parsed_source: ast.Module) -> _ClientGroups:
 
 
 def find_http_client_features(raw_source: str) -> tuple[HTTPClientFeatures, ...]:
-    if not prefilter.contains_any_literal(raw_source.lower(), bindings.CLIENT_NAMES):
+    if not prefilter.contains_any_literal(raw_source.lower(), client_bindings.CLIENT_NAMES):
         return ()
     parsed_source: typing.Final = syntax_tree.parse_syntax_tree(raw_source)
     if parsed_source is None:

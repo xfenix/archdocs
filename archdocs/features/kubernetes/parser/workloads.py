@@ -1,7 +1,8 @@
 import re as py_re
 import typing
 
-from archdocs.features.kubernetes import const, values
+from archdocs.features.kubernetes import const
+from archdocs.features.kubernetes.parser import manifest_values
 
 
 _DOCUMENT_SEPARATOR: typing.Final = py_re.compile(r"^---[ \t]*(?:#.*)?\r?$", flags=py_re.MULTILINE)
@@ -15,7 +16,7 @@ def read_workloads(raw_source: str, /) -> tuple[const.ManifestValues, tuple[str,
     service_values: typing.Final[list[const.ManifestValue]] = []
     cron_job_names: typing.Final[list[str]] = []
     for one_document in _DOCUMENT_SEPARATOR.split(raw_source):
-        document_values = values.read_manifest_values(one_document)
+        document_values = manifest_values.read_manifest_values(one_document)
         if _read_exact_value(document_values, ("kind",)) != const.CRON_JOB_KIND:
             service_values.extend(document_values)
             continue

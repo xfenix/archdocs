@@ -1,9 +1,10 @@
 from archdocs import diagram_model
+from archdocs.features.storage_clients.const import StorageClientKind
 
 
 def render_storage_clients(
     service_node: diagram_model.DiagramNode,
-    data_stores: frozenset[str],
+    data_stores: frozenset[StorageClientKind],
     /,
 ) -> tuple[diagram_model.DiagramEdge, ...]:
     return tuple(

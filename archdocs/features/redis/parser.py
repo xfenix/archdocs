@@ -3,8 +3,8 @@ import types
 import typing
 
 from archdocs import prefilter, settings
+from archdocs.client_calls import iter_client_calls
 from archdocs.features.redis.const import RedisConnectionKind, RedisFeatures
-from archdocs.features.storage_clients.calls import iter_client_calls
 
 
 _REDIS_IMPORT_PATTERN: typing.Final = py_re.compile(

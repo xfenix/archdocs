@@ -2,13 +2,12 @@ import dataclasses
 import typing
 
 
-# The narrow pair keeps the columns of the configuration table in `parser.py` from being
-# swappable: both are strings, and only the types tell a kind from an attachment.
+# Both columns are strings, but a configuration kind and its attachment are not interchangeable.
 type ConfigurationKind = typing.Literal["ConfigMap", "Secret"]
 type AttachmentKind = typing.Literal["env", "volume"]
 
 CONFIG_MAP_KIND: typing.Final = "ConfigMap"
-SECRET_KIND: typing.Final = "Secret"  # noqa: S105 — a manifest kind, not a credential
+SENSITIVE_CONFIG_KIND: typing.Final = "Secret"
 INGRESS_KIND: typing.Final = "Ingress"
 AUTOSCALER_KIND: typing.Final = "HorizontalPodAutoscaler"
 VOLUME_CLAIM_KIND: typing.Final = "PersistentVolumeClaim"

@@ -1,7 +1,7 @@
 import typing
 
 from archdocs import diagram_model
-from archdocs.features.kubernetes import const, cron_job_renderer
+from archdocs.features.kubernetes import const
 
 
 _INGRESS_ENTRYPOINT_LABEL: typing.Final = "Ingress"
@@ -45,41 +45,30 @@ def render_kubernetes_node_annotations(features_to_draw: const.KubernetesFeature
     )
 
 
-def _render_entrypoint_label(traffic_to_draw: const.TrafficFeatures, /) -> str:
+def _render_entrypoint_labels(traffic_to_draw: const.TrafficFeatures, /) -> typing.Iterator[str]:
     if traffic_to_draw.ingress_enabled:
-        return _INGRESS_ENTRYPOINT_LABEL
-    if traffic_to_draw.service_type not in const.EXPOSED_SERVICE_TYPES:
-        return ""
-    if not traffic_to_draw.service_port:
-        return traffic_to_draw.service_type
-    return f"{traffic_to_draw.service_type}, port {traffic_to_draw.service_port}"
-
-
-def _render_traffic_edges(
-    service_node: diagram_model.DiagramNode,
-    traffic_to_draw: const.TrafficFeatures,
-    /,
-) -> tuple[diagram_model.DiagramEdge, ...]:
-    if traffic_to_draw.ingress_enabled and traffic_to_draw.ingress_hosts:
+        if not traffic_to_draw.ingress_hosts:
+            yield _INGRESS_ENTRYPOINT_LABEL
+            return
         ingress_scheme: typing.Final = _SECURE_SCHEME if traffic_to_draw.ingress_tls_enabled else _PLAIN_SCHEME
-        return tuple(
-            diagram_model.DiagramEdge(
-                source_node=diagram_model.EXTERNAL_CLIENT_NODE,
-                target_node=service_node,
-                edge_label=f"{ingress_scheme} {one_ingress_host}",
-            )
-            for one_ingress_host in traffic_to_draw.ingress_hosts
-        )
-    entrypoint_label: typing.Final = _render_entrypoint_label(traffic_to_draw)
-    if not entrypoint_label:
-        return ()
-    return (
-        diagram_model.DiagramEdge(
-            source_node=diagram_model.EXTERNAL_CLIENT_NODE,
-            target_node=service_node,
-            edge_label=entrypoint_label,
-        ),
-    )
+        for one_ingress_host in traffic_to_draw.ingress_hosts:
+            yield f"{ingress_scheme} {one_ingress_host}"
+        return
+    if traffic_to_draw.service_type not in const.EXPOSED_SERVICE_TYPES:
+        return
+    if traffic_to_draw.service_port:
+        yield f"{traffic_to_draw.service_type}, port {traffic_to_draw.service_port}"
+        return
+    yield traffic_to_draw.service_type
+
+
+def _build_cron_job_id(cron_job_name: str, /) -> str:
+    if not cron_job_name:
+        return const.CRON_JOB_KIND
+    if cron_job_name.isascii() and cron_job_name.isalnum():
+        return f"{const.CRON_JOB_KIND}_{cron_job_name}"
+    # The diagram sanitizer otherwise collapses dots and hyphens into identical IDs.
+    return "__".join((const.CRON_JOB_KIND, cron_job_name.encode().hex()))
 
 
 def _render_configuration_edges(
@@ -125,9 +114,29 @@ def render_kubernetes_features(
     features_to_draw: const.KubernetesFeatures,
     /,
 ) -> tuple[diagram_model.DiagramEdge, ...]:
+    traffic_edges: typing.Final = (
+        diagram_model.DiagramEdge(
+            source_node=diagram_model.EXTERNAL_CLIENT_NODE,
+            target_node=service_node,
+            edge_label=one_entrypoint_label,
+        )
+        for one_entrypoint_label in _render_entrypoint_labels(features_to_draw.traffic_features)
+    )
+    cron_job_edges: typing.Final = (
+        diagram_model.DiagramEdge(
+            source_node=diagram_model.build_diagram_node(
+                _build_cron_job_id(one_name),
+                f"{one_name} ({const.CRON_JOB_KIND})" if one_name else const.CRON_JOB_KIND,
+                diagram_model.NodeGroup.messaging_and_tasks,
+            ),
+            target_node=service_node,
+            edge_label="scheduled workload",
+        )
+        for one_name in features_to_draw.cron_job_names
+    )
     return (
-        *_render_traffic_edges(service_node, features_to_draw.traffic_features),
-        *cron_job_renderer.render_cron_job_edges(service_node, features_to_draw.cron_job_names),
+        *traffic_edges,
+        *cron_job_edges,
         *_render_configuration_edges(service_node, features_to_draw.configuration_sources),
         *_render_storage_edges(service_node, features_to_draw.resource_features),
     )

@@ -1,7 +1,8 @@
 import dataclasses
 import typing
 
-from archdocs.features.kubernetes import const, cron_jobs, values_lookup
+from archdocs.features.kubernetes import const
+from archdocs.features.kubernetes.parser import values_lookup, workloads
 
 
 type _KindNames = tuple[str, ...]
@@ -13,11 +14,11 @@ _CONFIGURATION_SOURCE_PATHS: typing.Final[_ConfigurationPaths] = (
     (("configMapRef", _NAME_KEY), const.CONFIG_MAP_KIND, const.ENVIRONMENT_ATTACHMENT),
     (("configMapKeyRef", _NAME_KEY), const.CONFIG_MAP_KIND, const.ENVIRONMENT_ATTACHMENT),
     (("existingConfigMap",), const.CONFIG_MAP_KIND, const.ENVIRONMENT_ATTACHMENT),
-    (("secretRef", _NAME_KEY), const.SECRET_KIND, const.ENVIRONMENT_ATTACHMENT),
-    (("secretKeyRef", _NAME_KEY), const.SECRET_KIND, const.ENVIRONMENT_ATTACHMENT),
-    (("existingSecret",), const.SECRET_KIND, const.ENVIRONMENT_ATTACHMENT),
+    (("secretRef", _NAME_KEY), const.SENSITIVE_CONFIG_KIND, const.ENVIRONMENT_ATTACHMENT),
+    (("secretKeyRef", _NAME_KEY), const.SENSITIVE_CONFIG_KIND, const.ENVIRONMENT_ATTACHMENT),
+    (("existingSecret",), const.SENSITIVE_CONFIG_KIND, const.ENVIRONMENT_ATTACHMENT),
     (("configMap", _NAME_KEY), const.CONFIG_MAP_KIND, const.VOLUME_ATTACHMENT),
-    (("secret", "secretName"), const.SECRET_KIND, const.VOLUME_ATTACHMENT),
+    (("secret", "secretName"), const.SENSITIVE_CONFIG_KIND, const.VOLUME_ATTACHMENT),
 )
 
 
@@ -106,7 +107,7 @@ def _read_configuration(all_values: const.ManifestValues, /) -> tuple[const.Conf
 
 
 def find_kubernetes_features(raw_source: str) -> const.KubernetesFeatures:
-    all_values, cron_job_names = cron_jobs.read_workloads(raw_source)
+    all_values, cron_job_names = workloads.read_workloads(raw_source)
     all_kinds: typing.Final = values_lookup.read_values(all_values, ("kind",))
     return const.KubernetesFeatures(
         traffic_features=_read_traffic(all_values, all_kinds),

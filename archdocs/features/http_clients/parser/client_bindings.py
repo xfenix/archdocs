@@ -2,7 +2,7 @@ import ast
 import typing
 
 from archdocs.features.http_clients.const import HTTPClientEnum
-from archdocs.features.http_clients.targets import read_http_target
+from archdocs.features.http_clients.parser.request_targets import read_http_target
 
 
 CLIENT_NAMES: typing.Final = tuple(one_client.value for one_client in HTTPClientEnum)
@@ -51,16 +51,16 @@ def collect_bindings(
         case ast.Import() | ast.ImportFrom():
             _collect_imports(one_node, client_names)
         case (
-            ast.Assign(targets=[ast.Name(id=name)], value=expression)
-            | ast.AnnAssign(target=ast.Name(id=name), value=ast.expr() as expression)
+            ast.Assign(targets=[ast.Name(id=variable_name)], value=expression)
+            | ast.AnnAssign(target=ast.Name(id=variable_name), value=ast.expr() as expression)
         ):
-            assigned_targets[name] = read_http_target(expression, assigned_targets)
-            client_names[name] = read_client_origin(expression, client_names)
+            assigned_targets[variable_name] = read_http_target(expression, assigned_targets)
+            client_names[variable_name] = read_client_origin(expression, client_names)
         case (
-            ast.AnnAssign(target=ast.Name(id=name), annotation=expression)
-            | ast.withitem(context_expr=expression, optional_vars=ast.Name(id=name))
+            ast.AnnAssign(target=ast.Name(id=variable_name), annotation=expression)
+            | ast.withitem(context_expr=expression, optional_vars=ast.Name(id=variable_name))
         ):
-            client_names[name] = read_client_origin(expression, client_names)
-        case ast.arg(arg=name, annotation=annotation):
-            assigned_targets.pop(name, None)
-            client_names[name] = read_client_origin(annotation, client_names) if annotation else ""
+            client_names[variable_name] = read_client_origin(expression, client_names)
+        case ast.arg(arg=variable_name, annotation=annotation):
+            assigned_targets.pop(variable_name, None)
+            client_names[variable_name] = read_client_origin(annotation, client_names) if annotation else ""

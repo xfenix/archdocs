@@ -1,7 +1,7 @@
 import ast
 import re as py_re
 import typing
-from urllib import parse as url_parse
+from urllib import parse as url_parser
 
 
 _HOST_PATTERN: typing.Final = py_re.compile(r"[a-z0-9._:-]+")
@@ -16,7 +16,7 @@ def _read_http_host(literal_url: str, *, interpolated: bool = False) -> str:
     if interpolated and not _AUTHORITY_END.search(literal_url.partition("://")[2]):
         return ""
     try:
-        hostname: typing.Final = url_parse.urlsplit(literal_url).hostname
+        hostname: typing.Final = url_parser.urlsplit(literal_url).hostname
     except ValueError:
         return ""
     return hostname if hostname and _HOST_PATTERN.fullmatch(hostname) else ""

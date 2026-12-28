@@ -2,7 +2,8 @@ import ast
 import typing
 
 from archdocs import prefilter
-from archdocs.features.storage_clients.calls import iter_client_calls
+from archdocs.client_calls import iter_client_calls
+from archdocs.features.storage_clients.const import StorageClientKind
 
 
 _MILVUS_CLIENTS: typing.Final = frozenset(
@@ -37,10 +38,10 @@ def _is_s3_call(one_call: ast.Call, /) -> bool:
     return isinstance(service_name, ast.Constant) and service_name.value == "s3"
 
 
-def find_storage_clients(raw_source: str) -> frozenset[str]:
+def find_storage_clients(raw_source: str) -> frozenset[StorageClientKind]:
     if not prefilter.contains_any_literal(raw_source, ("pymilvus", *_BOTO_MODULES)):
         return frozenset()
-    data_stores: typing.Final[set[str]] = set()
+    data_stores: typing.Final[set[StorageClientKind]] = set()
     for one_callee, one_call in iter_client_calls(raw_source):
         if one_callee in _MILVUS_CLIENTS:
             data_stores.add("Milvus")

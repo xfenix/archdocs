@@ -3,8 +3,9 @@ import pathlib
 import typing
 
 from archdocs import prefilter, syntax_tree
-from archdocs.features.http_api import const, mounts, paths
-from archdocs.features.http_api.names import ModuleNames
+from archdocs.features.http_api import const
+from archdocs.features.http_api.parser import route_decorators, router_prefixes
+from archdocs.features.http_api.parser.module_imports import ModuleNames
 
 
 _FRAMEWORK_LITERALS: typing.Final = ("fastapi", "litestar")
@@ -18,9 +19,9 @@ def _read_routes(
     for one_decorator in one_function.decorator_list:
         if not isinstance(one_decorator, ast.Call):
             continue
-        route_info = paths.read_route(one_decorator)
+        route_info = route_decorators.read_route(one_decorator)
         if route_info:
-            yield module_names.build_name(paths.read_owner(one_decorator, one_function.name)), route_info
+            yield module_names.build_name(route_decorators.read_owner(one_decorator, one_function.name)), route_info
 
 
 def _read_declarations(
@@ -35,11 +36,11 @@ def _read_declarations(
 
 
 def _read_controller(class_node: ast.ClassDef, module_names: ModuleNames) -> const.Controller:
-    assignments: typing.Final = dict(paths.iter_assignments(class_node.body))
+    assignments: typing.Final = dict(route_decorators.iter_assignments(class_node.body))
     return const.Controller(
         class_name=module_names.build_name(class_node.name),
         base_names=tuple(module_names.read_reference(one_base) for one_base in class_node.bases),
-        path_prefix=paths.read_path(assignments.get("path")),
+        path_prefix=route_decorators.read_path(assignments.get("path")),
         declared_routes=tuple(one_route for _, one_route in _read_declarations(class_node.body, module_names)),
     )
 
@@ -62,5 +63,5 @@ def find_fastapi_and_litestar_features(raw_source: str, source_file: pathlib.Pat
             for one_node in module_tree.body
             if isinstance(one_node, ast.ClassDef)
         ),
-        router_mounts=tuple(mounts.read_mounts(module_tree, module_names)),
+        router_mounts=tuple(router_prefixes.read_mounts(module_tree, module_names)),
     )

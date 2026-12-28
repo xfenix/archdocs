@@ -6,6 +6,8 @@ import typing
 from archdocs import settings
 
 
+type RouteEntry = tuple[str, tuple[str, ...]]
+type RouteTable = tuple[RouteEntry, ...]
 _UNSAFE_NODE_ID_PATTERN: typing.Final = py_re.compile(r"[^A-Za-z0-9_]+")
 
 
@@ -41,6 +43,7 @@ class DiagramEdge:
     source_node: DiagramNode
     target_node: DiagramNode
     edge_label: str = ""
+    route_table: RouteTable = ()
 
 
 def render_node_id(raw_node_name: str) -> str:

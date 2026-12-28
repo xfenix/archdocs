@@ -3,9 +3,7 @@ import typing
 
 
 type Route = tuple[str, str]
-type RouteTable = tuple[RouteEntry, ...]
 type MountedRoute = tuple[str, Route]
-type RouteEntry = tuple[str, tuple[str, ...]]
 
 
 @typing.final

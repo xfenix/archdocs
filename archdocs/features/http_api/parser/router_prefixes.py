@@ -2,15 +2,16 @@ import ast
 import typing
 
 from archdocs import syntax_tree
-from archdocs.features.http_api import const, paths
-from archdocs.features.http_api.names import ModuleNames
+from archdocs.features.http_api import const
+from archdocs.features.http_api.parser import route_decorators
+from archdocs.features.http_api.parser.module_imports import ModuleNames
 
 
 type Mounts = dict[str, list[const.RouterMount]]
 
 
 def _read_handlers(router_call: ast.Call, module_names: ModuleNames) -> typing.Iterator[str]:
-    handlers: typing.Final = paths.read_argument(router_call, "route_handlers")
+    handlers: typing.Final = route_decorators.read_argument(router_call, "route_handlers")
     if isinstance(handlers, ast.List | ast.Tuple):
         yield from filter(None, map(module_names.read_reference, handlers.elts))
 
@@ -22,12 +23,12 @@ def _read_prefixes(module_tree: ast.Module, module_names: ModuleNames) -> typing
         if isinstance(one_scope, ast.Module | ast.FunctionDef | ast.AsyncFunctionDef)
     )
     for one_node in all_scopes:
-        for one_name, one_expr in paths.iter_assignments(one_node.body):
+        for one_name, one_expr in route_decorators.iter_assignments(one_node.body):
             if isinstance(one_expr, ast.Call) and syntax_tree.read_callee_name(one_expr) == "APIRouter":
                 yield const.RouterMount(
                     module_names.build_name(one_name),
                     "",
-                    paths.read_path(paths.read_argument(one_expr, "prefix")),
+                    route_decorators.read_path(route_decorators.read_argument(one_expr, "prefix")),
                 )
 
 
@@ -42,12 +43,14 @@ def _read_call_mounts(one_call: ast.Call, module_names: ModuleNames) -> typing.I
     callee_name: typing.Final = syntax_tree.read_callee_name(one_call)
     if callee_name == "Router":
         for one_handler in _read_handlers(one_call, module_names):
-            yield const.RouterMount(one_handler, "", paths.read_path(paths.read_argument(one_call)))
+            yield const.RouterMount(
+                one_handler, "", route_decorators.read_path(route_decorators.read_argument(one_call))
+            )
     elif callee_name == "include_router" and isinstance(one_call.func, ast.Attribute) and one_call.args:
         yield const.RouterMount(
             module_names.read_reference(one_call.args[0]),
             module_names.read_reference(one_call.func.value),
-            paths.read_path(paths.read_argument(one_call, "prefix")),
+            route_decorators.read_path(route_decorators.read_argument(one_call, "prefix")),
         )
 
 
