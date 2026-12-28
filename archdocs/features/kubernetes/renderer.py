@@ -1,7 +1,7 @@
 import typing
 
 from archdocs import diagram_model
-from archdocs.features.kubernetes import const
+from archdocs.features.kubernetes import const, cron_job_renderer
 
 
 _INGRESS_ENTRYPOINT_LABEL: typing.Final = "Ingress"
@@ -127,6 +127,7 @@ def render_kubernetes_features(
 ) -> tuple[diagram_model.DiagramEdge, ...]:
     return (
         *_render_traffic_edges(service_node, features_to_draw.traffic_features),
+        *cron_job_renderer.render_cron_job_edges(service_node, features_to_draw.cron_job_names),
         *_render_configuration_edges(service_node, features_to_draw.configuration_sources),
         *_render_storage_edges(service_node, features_to_draw.resource_features),
     )

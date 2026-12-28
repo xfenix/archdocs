@@ -4,6 +4,7 @@ import typing
 
 from archdocs import prefilter, settings
 from archdocs.features.redis.const import RedisConnectionKind, RedisFeatures
+from archdocs.features.storage_clients.calls import iter_client_calls
 
 
 _REDIS_IMPORT_PATTERN: typing.Final = py_re.compile(
@@ -37,18 +38,35 @@ _REDIS_RETRY_PATTERN: typing.Final = py_re.compile(
     r"\bredis\.Retry\s*\(",
     flags=settings.TYPICAL_RE_FLAGS,
 )
-_EMPTY_FEATURES: typing.Final = RedisFeatures(
-    connection_type=None,
-    async_used=False,
-    retry_used=False,
-)
 
 
-def find_redis_features(raw_source: str) -> RedisFeatures:
+def _read_broker_kind(one_callee: str, /) -> RedisConnectionKind:
+    if "Sentinel" in one_callee:
+        return "sentinel"
+    if "Cluster" in one_callee:
+        return "cluster"
+    return "plain"
+
+
+def _find_taskiq_brokers(raw_source: str, /) -> tuple[RedisFeatures, ...]:
+    if "taskiq_redis" not in raw_source:
+        return ()
+    broker_kinds: typing.Final = {
+        _read_broker_kind(one_callee)
+        for one_callee, _ in iter_client_calls(raw_source)
+        if one_callee.startswith("taskiq_redis.") and one_callee.endswith("Broker")
+    }
+    return tuple(
+        RedisFeatures(connection_type=one_kind, async_used=True, retry_used=False) for one_kind in sorted(broker_kinds)
+    )
+
+
+def find_redis_features(raw_source: str) -> tuple[RedisFeatures, ...]:
     if not prefilter.contains_any_literal(raw_source.lower(), ("redis",)):
-        return _EMPTY_FEATURES
+        return ()
+    brokers_found: typing.Final = _find_taskiq_brokers(raw_source)
     if not _REDIS_IMPORT_PATTERN.search(raw_source):
-        return _EMPTY_FEATURES
+        return brokers_found
     connection_type: typing.Final = next(
         (
             one_type_name
@@ -57,8 +75,9 @@ def find_redis_features(raw_source: str) -> RedisFeatures:
         ),
         None,
     )
-    return RedisFeatures(
+    direct_client: typing.Final = RedisFeatures(
         connection_type=connection_type,
         async_used=bool(_ASYNC_REDIS_PATTERN.search(raw_source)),
         retry_used=bool(_REDIS_RETRY_PATTERN.search(raw_source)),
     )
+    return (direct_client, *brokers_found)

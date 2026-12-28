@@ -7,53 +7,145 @@
     <title>Architecture docs</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600&amp;display=swap" rel="stylesheet" />
     <style>
-        * {
-            margin: 0;
-            padding: 0;
+        :root {
+            --ink: #1c2927;
+            --muted: #54645f;
+            --rule: #e1e7e4;
+            --accent: #096352;
+            --gutter: clamp(16px, 3vw, 48px);
         }
 
+        * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
-            margin: 0;
-            padding: 0;
-            background-color: #f9fafb;
-            font-family: 'Inter', sans-serif;
-            color: #1f2937;
+            background: #fff;
+            color: var(--ink);
+            font: 14px/1.5 system-ui, sans-serif;
         }
-
-        .archdoc {
-            max-width: 960px;
-            margin: 20px auto;
-            padding: 0 20px;
-        }
+        ::selection { background: #c9ede2; color: var(--ink); }
+        :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
         .archdoc__header {
-            font-size: 28px;
-            font-weight: 600;
-            margin-bottom: 10px;
-            color: #111827;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px 20px;
+            padding: 12px var(--gutter);
+            border-bottom: 1px solid var(--rule);
         }
 
+        h1 {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 19px;
+            font-weight: 650;
+            letter-spacing: -0.03em;
+        }
+        h1 svg { color: var(--accent); }
+        .zoom:not([hidden]) {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            font-size: 13px;
+            font-weight: 550;
+            font-variant-numeric: tabular-nums;
+        }
+        button {
+            min-width: 36px;
+            height: 36px;
+            padding: 0 10px;
+            border: 0;
+            border-radius: 7px;
+            background: transparent;
+            font: inherit;
+            color: var(--muted);
+            cursor: pointer;
+        }
+        button:hover { color: var(--ink); background: #f0f3f1; }
+        button[aria-pressed="true"] { color: var(--accent); background: #def2eb; font-weight: 650; }
+        #smaller, #larger { font-size: 19px; font-weight: 400; }
+        output { min-width: 46px; text-align: center; }
+        .zoom hr { height: 18px; margin: 0 8px; border: 0; border-left: 1px solid #ced8d4; }
+
         .archdoc__diagram-wrapper {
-            background: white;
-            border: 1px solid #e5e7eb;
-            border-radius: 8px;
-            padding: 10px;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.04);
-            visibility: hidden;
-            overflow-x: auto;
+            margin: 12px var(--gutter);
+            max-height: max(140px, calc(100dvh - 136px));
+            overflow: auto;
+            scrollbar-color: #b6c4be transparent;
         }
 
         .archdoc__diagram {
-            width: 100%;
-            height: 100%;
+            margin: auto;
+            width: max-content;
+            white-space: pre-wrap;
+        }
+
+        .archdoc__diagram svg {
+            display: block;
+            max-width: none !important;
+            height: auto;
+        }
+        .archdoc__diagram .cluster > rect { rx: 14px; }
+        .archdoc__diagram .node > rect { rx: 7px; }
+        .archdoc__diagram .cluster-label { font-weight: 650; }
+        .archdoc__diagram .node > polygon {
+            fill: var(--accent) !important;
+            stroke: var(--accent) !important;
+            stroke-linejoin: round;
+            stroke-width: 7px !important;
+        }
+        .archdoc__diagram polygon + .label .nodeLabel { color: white !important; }
+        .archdoc__diagram .edgeLabel { color: var(--muted) !important; }
+
+        details { border-top: 1px solid var(--rule); padding: 0 var(--gutter) 24px; }
+        summary {
+            padding: 14px 0;
+            font-size: 16px;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            cursor: pointer;
+        }
+        summary::marker { color: var(--muted); font-size: 12px; }
+        summary:hover { color: var(--accent); }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th, td { padding: 10px 12px; border-bottom: 1px solid var(--rule); overflow-wrap: anywhere; }
+        th { background: #f5f7f6; color: var(--muted); font-size: 13px; font-weight: 550; }
+        th:first-child { width: min(30%, 190px); }
+        td:first-child { color: var(--accent); font-size: 12px; font-weight: 650; }
+        tbody tr:hover { background: #f6faf8; }
+        code { font: 13px/1.5 ui-monospace, monospace; }
+
+        @media (max-width: 490px) {
+            .archdoc__header { justify-content: center; }
+            .archdoc__diagram-wrapper { max-height: max(120px, calc(100dvh - 180px)); }
+            th, td { padding: 10px 6px; }
         }
     </style>
 </head>
 
 <body>
-    <div class="archdoc">
-        <div class="archdoc__header">Architecture Schema</div>
-        <div class="archdoc__diagram-wrapper">
+    <main class="archdoc">
+        <header class="archdoc__header">
+            <h1>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 6v6M5 17v-5h14v5" fill="none" stroke="currentColor" stroke-width="1.7" />
+                    <rect x="8" y="1" width="8" height="7" rx="2" />
+                    <rect x="1" y="16" width="8" height="7" rx="2" />
+                    <rect x="15" y="16" width="8" height="7" rx="2" />
+                </svg>
+                Architecture
+            </h1>
+            <div class="zoom" role="group" aria-label="Diagram zoom" hidden>
+                <button id="smaller" aria-label="Zoom out">−</button>
+                <output aria-label="Zoom level"></output>
+                <button id="larger" aria-label="Zoom in">+</button>
+                <hr />
+                <button id="fit" aria-pressed="true">Fit</button>
+                <button id="actual">100%</button>
+            </div>
+        </header>
+        <div class="archdoc__diagram-wrapper" role="region" aria-label="Architecture diagram" tabindex="0">
             <pre class="archdoc__diagram">
                 flowchart LR
                     A[🔧 Example Start Node] --> B[📦 Example Process Step]
@@ -64,15 +156,55 @@
                     E --> B
             </pre>
         </div>
-    </div>
+        <!-- routes -->
+    </main>
 
     <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
     <script>
-        mermaid.initialize({ startOnLoad: false });
+        const viewport = document.querySelector('.archdoc__diagram-wrapper');
+        mermaid.initialize({
+            startOnLoad: false,
+            flowchart: {
+                nodeSpacing: 24, rankSpacing: 38, padding: 8, wrappingWidth: 216,
+                /* Mermaid adds these margins after layout, consuming the 20px between groups. */
+                subGraphTitleMargin: { top: 0, bottom: 8 }
+            },
+            theme: 'base',
+            themeVariables: {
+                fontFamily: 'system-ui, sans-serif', fontSize: '17px',
+                primaryColor: '#ffffff', primaryBorderColor: '#a6b8b2', primaryTextColor: '#1c2927',
+                clusterBkg: '#f4f7f6', clusterBorder: '#d8e2de', lineColor: '#718780',
+                edgeLabelBackground: '#ffffff'
+            }
+        });
         mermaid.run({
             querySelector: '.archdoc__diagram',
             postRenderCallback: function () {
-                document.querySelector('.archdoc__diagram-wrapper').style.visibility = 'visible';
+                const svg = viewport.querySelector('svg');
+                const bounds = svg.viewBox.baseVal;
+                const fitButton = document.getElementById('fit');
+                let zoom;
+                function resize(scale, fitting = false) {
+                    zoom = scale;
+                    fitButton.setAttribute('aria-pressed', String(fitting));
+                    svg.style.width = `${bounds.width * zoom}px`;
+                    document.querySelector('output').value = `${Math.round(zoom * 100)}%`;
+                    viewport.scrollLeft = (viewport.scrollWidth - viewport.clientWidth) / 2;
+                    viewport.scrollTop = (viewport.scrollHeight - viewport.clientHeight) / 2;
+                }
+                function fit() {
+                    const height = parseFloat(getComputedStyle(viewport).maxHeight);
+                    resize(Math.min(viewport.offsetWidth / bounds.width, height / bounds.height, 1), true);
+                }
+                document.getElementById('larger').onclick = () => resize(Math.min(zoom * 1.25, 4));
+                document.getElementById('smaller').onclick = () => resize(Math.max(zoom / 1.25, 0.01));
+                fitButton.onclick = fit;
+                document.getElementById('actual').onclick = () => resize(1);
+                document.querySelector('.zoom').hidden = false;
+                fit();
+                window.addEventListener('resize', () => {
+                    if (fitButton.getAttribute('aria-pressed') === 'true') fit();
+                });
             }
         });
     </script>

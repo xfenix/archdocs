@@ -21,5 +21,5 @@ def test_example_page_serves_its_own_service(example_name: str) -> None:
     response: typing.Final = TestClient(playground.playground_app).get(playground.render_example_path(example_name))
 
     assert response.status_code == GOOD_HTTP_CODE
-    assert "graph TB" in response.text
+    assert "graph LR" in response.text
     assert playground.PLAYGROUND_EXAMPLES[example_name].service_name in response.text

@@ -1,7 +1,7 @@
 import dataclasses
 import typing
 
-from archdocs.features.kubernetes import const, values, values_lookup
+from archdocs.features.kubernetes import const, cron_jobs, values_lookup
 
 
 type _KindNames = tuple[str, ...]
@@ -106,11 +106,12 @@ def _read_configuration(all_values: const.ManifestValues, /) -> tuple[const.Conf
 
 
 def find_kubernetes_features(raw_source: str) -> const.KubernetesFeatures:
-    all_values: typing.Final = values.read_manifest_values(raw_source)
+    all_values, cron_job_names = cron_jobs.read_workloads(raw_source)
     all_kinds: typing.Final = values_lookup.read_values(all_values, ("kind",))
     return const.KubernetesFeatures(
         traffic_features=_read_traffic(all_values, all_kinds),
         scaling_features=_read_scaling(all_values, all_kinds),
         resource_features=_read_resources(all_values, all_kinds),
         configuration_sources=_read_configuration(all_values),
+        cron_job_names=cron_job_names,
     )

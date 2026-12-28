@@ -7,8 +7,6 @@ import typing
 from archdocs import diagram_model
 from archdocs.features.app_servers import parser as app_servers_parser
 from archdocs.features.app_servers import renderer as app_servers_renderer
-from archdocs.features.http_api import parser as http_api_parser
-from archdocs.features.http_api import renderer as http_api_renderer
 from archdocs.features.http_clients import parser as http_clients_parser
 from archdocs.features.http_clients import renderer as http_clients_renderer
 from archdocs.features.kubernetes import manifest_files as kubernetes_manifest_files
@@ -20,6 +18,8 @@ from archdocs.features.redis import parser as redis_parser
 from archdocs.features.redis import renderer as redis_renderer
 from archdocs.features.sqlalchemy import parser as sqlalchemy_parser
 from archdocs.features.sqlalchemy import renderer as sqlalchemy_renderer
+from archdocs.features.storage_clients import parser as storage_clients_parser
+from archdocs.features.storage_clients import renderer as storage_clients_renderer
 from archdocs.features.task_queues import parser as task_queues_parser
 from archdocs.features.task_queues import renderer as task_queues_renderer
 
@@ -39,23 +39,19 @@ class _FeatureFunctions[ParsedFeaturesT]:
 
 @typing.final
 class AllCurrentFeatures(enum.Enum):
-    fastapi_litestar = 1
     faststream = 2
     sqlalchemy = 3
     redis_cache = 4
     http_clients = 5
     task_queues = 6
     app_servers = 7
+    storage_clients = 8
 
 
 type _FeatureRegistry = types.MappingProxyType[AllCurrentFeatures, _FeatureFunctions[typing.Any]]
 
 MAPPING_OF_PARSERS_AND_RENDERERS: typing.Final[_FeatureRegistry] = types.MappingProxyType(
     {
-        AllCurrentFeatures.fastapi_litestar: _FeatureFunctions(
-            parse_source=http_api_parser.find_fastapi_and_litestar_features,
-            render_edges=http_api_renderer.render_http_api_features,
-        ),
         AllCurrentFeatures.faststream: _FeatureFunctions(
             parse_source=messaging_queue_parser.find_faststream_features,
             render_edges=messaging_queue_renderer.render_messaging_queue_features,
@@ -79,6 +75,10 @@ MAPPING_OF_PARSERS_AND_RENDERERS: typing.Final[_FeatureRegistry] = types.Mapping
         AllCurrentFeatures.app_servers: _FeatureFunctions(
             parse_source=app_servers_parser.find_application_server_features,
             render_edges=app_servers_renderer.render_application_server_features,
+        ),
+        AllCurrentFeatures.storage_clients: _FeatureFunctions(
+            parse_source=storage_clients_parser.find_storage_clients,
+            render_edges=storage_clients_renderer.render_storage_clients,
         ),
     },
 )

@@ -13,7 +13,8 @@ INGRESS_KIND: typing.Final = "Ingress"
 AUTOSCALER_KIND: typing.Final = "HorizontalPodAutoscaler"
 VOLUME_CLAIM_KIND: typing.Final = "PersistentVolumeClaim"
 DEFAULT_WORKLOAD_KIND: typing.Final = "Deployment"
-WORKLOAD_KINDS: typing.Final = frozenset((DEFAULT_WORKLOAD_KIND, "StatefulSet", "DaemonSet", "CronJob", "Job"))
+CRON_JOB_KIND: typing.Final = "CronJob"
+WORKLOAD_KINDS: typing.Final = frozenset((DEFAULT_WORKLOAD_KIND, "StatefulSet", "DaemonSet", "Job"))
 EXPOSED_SERVICE_TYPES: typing.Final = frozenset(("LoadBalancer", "NodePort"))
 ENVIRONMENT_ATTACHMENT: typing.Final = "env"
 VOLUME_ATTACHMENT: typing.Final = "volume"
@@ -89,3 +90,4 @@ class KubernetesFeatures:
     scaling_features: ScalingFeatures = ScalingFeatures()
     resource_features: ResourceFeatures = ResourceFeatures()
     configuration_sources: tuple[ConfigurationSource, ...] = ()
+    cron_job_names: tuple[str, ...] = ()
