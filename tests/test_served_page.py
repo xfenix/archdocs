@@ -28,7 +28,7 @@ _REQUIRED_PAGE_TAGS: typing.Final = (
     '<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js">',
     '<link href="https://fonts.googleapis.com/css2?family=Inter:wght@600&amp;display=swap" rel="stylesheet" />',
     '<pre class="archdoc__diagram">',
-    "graph TB",
+    "graph LR",
 )
 _NAME_ALPHABET: typing.Final = st.characters(whitelist_categories=["Ll", "Lu"], whitelist_characters=["_", "-"])
 _NAME_STRATEGY: typing.Final = st.text(min_size=1, max_size=10, alphabet=_NAME_ALPHABET)
@@ -71,7 +71,7 @@ def test_template_without_a_slot_is_served_whole(
 def test_markup_characters_are_escaped(render_page: served_page.PageRenderer) -> None:
     page_html: typing.Final = render_page(build_named_settings(_MARKED_UP_SERVICE_NAME), None)
 
-    assert 'svc&lt;b>&amp;x"}' in page_html
+    assert 'svc&lt;b&gt;&amp;x"}' in page_html
     assert "svc<b>" not in page_html
 
 

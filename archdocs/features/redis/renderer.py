@@ -16,7 +16,7 @@ def _build_redis_node(connection_type: str, node_suffix: int | str, /) -> diagra
     )
 
 
-def render_redis_features(
+def _render_redis_connection(
     service_node: diagram_model.DiagramNode,
     features_to_draw: RedisFeatures,
     /,
@@ -47,4 +47,16 @@ def render_redis_features(
             edge_label=properties_on_arrow,
         )
         for one_counter in range(settings.VALUE_FOR_MASS_CONNECTIONS_ILLUSTRATION)
+    )
+
+
+def render_redis_features(
+    service_node: diagram_model.DiagramNode,
+    features_to_draw: tuple[RedisFeatures, ...],
+    /,
+) -> tuple[diagram_model.DiagramEdge, ...]:
+    return tuple(
+        one_edge
+        for one_connection in features_to_draw
+        for one_edge in _render_redis_connection(service_node, one_connection)
     )

@@ -79,6 +79,4 @@ def read_kubernetes_manifests(root_path: pathlib.Path, configured_dir: str | pat
     manifest_dir: typing.Final = _resolve_manifest_dir(root_path, configured_dir)
     if manifest_dir is None:
         return ""
-    return "".join(
-        f"{_read_manifest_text(one_manifest_file)}\n" for one_manifest_file in _find_manifest_files(manifest_dir)
-    )
+    return "\n---\n".join(map(_read_manifest_text, _find_manifest_files(manifest_dir)))

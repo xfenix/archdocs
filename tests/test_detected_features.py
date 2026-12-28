@@ -366,12 +366,15 @@ _ALL_FEATURE_CASES: typing.Final = types.MappingProxyType(
         "mocked test file is not an api": (_MOCKED_TEST_SOURCE, (), ("REST",)),
         "async http client": (
             _ASYNC_CLIENT_SOURCE,
-            ('app_svc --> |"HTTP (async, httpx)"| External_API', 'External_API["External API"]'),
+            (
+                'app_svc --> |"HTTP (async, httpx)"| External_API_payments_example_com',
+                'External_API_payments_example_com["payments.example.com"]',
+            ),
             (),
         ),
         "sync http clients": (
             _SYNC_CLIENTS_SOURCE,
-            ('app_svc --> |"HTTP (niquests, requests)"| External_API',),
+            ('app_svc --> |"HTTP (niquests, requests)"| External_API_payments_example_com',),
             ("async",),
         ),
         "task queue with a worker": (

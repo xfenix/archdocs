@@ -84,17 +84,25 @@ you would rather say it out loud.
 
 What archdocs finds
 ===
-* HTTP endpoints: fastapi and litestar routes
+* HTTP endpoints: one REST arrow for the service and a table of methods grouped by path on
+  the HTML page. The scanner reads FastAPI router prefixes and Litestar controller paths
+  and router mounts from source. Dynamic registrations may only show a relative path.
 * Application servers: granian, uvicorn, gunicorn with its worker class, hypercorn, daphne,
   waitress and the rest of the ASGI/WSGI family, with worker count, port, TLS and HTTP/2
-* HTTP clients: httpx, aiohttp, requests, niquests
+* HTTP clients: httpx, aiohttp, requests, niquests. Identifiable targets get separate nodes;
+  unresolved calls still appear as External API.
 * Databases: SQLAlchemy engines, sync and async, with pool settings and the driver behind the DSN
-* Caches: Redis, plain, Sentinel and Cluster
+* Data stores: Redis (plain, Sentinel and Cluster), including Taskiq Redis brokers, Milvus and S3
 * Message brokers: FastStream over RabbitMQ, Kafka, NATS and Redis
 * Task queues: Celery, Taskiq, Arq, RQ, Dramatiq, Huey
 * Kubernetes: ingress hosts and TLS, service type and port, workload kind, replicas, the HPA
   range and its CPU target, cpu, RAM and GPU requests and limits, ConfigMaps and Secrets as
-  environment or as volumes, volume claims and their size
+  environment or as volumes, volume claims and their size. CronJobs appear separately so their
+  resource limits are not attributed to the web service.
+
+The HTML page opens in **Fit** mode and adjusts to the window until you zoom manually.
+Choose **100%** for the original size or **Fit** to see the whole graph again.
+Use **+** and **−** to adjust the zoom and scroll inside the graph to view a larger diagram.
 
 Kubernetes
 ===

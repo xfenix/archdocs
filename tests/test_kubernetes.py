@@ -1,3 +1,4 @@
+import pathlib
 import types
 import typing
 
@@ -127,3 +128,79 @@ def test_manifests_reach_the_diagram(
         assert one_expected_part in rendered_diagram, one_expected_part
     for one_forbidden_part in forbidden_parts:
         assert one_forbidden_part not in rendered_diagram, one_forbidden_part
+
+
+@pytest.mark.parametrize(
+    ("extra_manifest", "expected_label"),
+    [
+        ("", "worker (replicas 2)"),
+        (
+            "--- # main workload\nkind: DaemonSet\nspec:\n  resources:\n    limits:\n      cpu: 200m\n",
+            "worker (DaemonSet, replicas 2, cpu up to 200m)",
+        ),
+    ],
+)
+def test_scheduled_workloads_are_separate(
+    tmp_path: pathlib.Path,
+    extra_manifest: str,
+    expected_label: str,
+) -> None:
+    (tmp_path / "values.yaml").write_text("dependency:\n  replicaCount: 2\n", encoding="utf-8")
+    (tmp_path / "jobs.yaml").write_text(
+        """{{- range .Values.tasks }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ .name }}
+spec:
+  jobTemplate:
+    metadata:
+      name: nested-job
+    spec:
+      resources:
+        limits:
+          memory: 8Gi
+{{- end }}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cleanup
+spec:
+  resources:
+    requests:
+      cpu: 5
+"""
+        + extra_manifest,
+        encoding="utf-8",
+    )
+    rendered_diagram: typing.Final = diagram_rendering.render_diagram(
+        SettingsForArchdocs(root_dir=diagram_rendering.FASTAPI_ROOT, service_name="worker", kubernetes_dir=tmp_path),
+    )
+
+    assert f'worker{{"{expected_label}"}}' in rendered_diagram
+    assert 'CronJob["CronJob"]' in rendered_diagram
+    assert 'CronJob_cleanup["cleanup (CronJob)"]' in rendered_diagram
+    assert "nested-job" not in rendered_diagram
+
+
+def test_similar_cron_jobs_have_distinct_nodes(tmp_path: pathlib.Path) -> None:
+    job_names: typing.Final = ("reports.daily", "reports-daily")
+    for one_name in job_names:
+        (tmp_path / f"{one_name}.yaml").write_text(
+            f"apiVersion: batch/v1\nkind: CronJob\nmetadata:\n  name: {one_name}\n",
+            encoding="utf-8",
+        )
+
+    rendered_diagram: typing.Final = diagram_rendering.render_diagram(
+        SettingsForArchdocs(root_dir=diagram_rendering.FASTAPI_ROOT, service_name="worker", kubernetes_dir=tmp_path),
+    )
+
+    for one_name in job_names:
+        assert f'["{one_name} (CronJob)"]' in rendered_diagram
+    scheduled_edges: typing.Final = {
+        one_line.strip()
+        for one_line in rendered_diagram.splitlines()
+        if ' --> |"scheduled workload"| worker' in one_line
+    }
+    assert len(scheduled_edges) == len(job_names)
